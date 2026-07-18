@@ -63,19 +63,25 @@ The first request will download the pretrained model weights (~30MB) from
 the `torchxrayvision` GitHub releases — this happens once and is cached to
 `~/.torchxrayvision/`.
 
-**Don't have a chest X-ray handy?** The [NIH Chest X-ray14 dataset](https://nihcc.app.box.com/v/ChestXray-NIHCC)
+**Don't have a chest X-ray handy?** We've provided a sample in `backend/sample_images/`. Alternatively, the [NIH Chest X-ray14 dataset](https://nihcc.app.box.com/v/ChestXray-NIHCC)
 and [Kaggle's chest X-ray pneumonia dataset](https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia)
 are both public and commonly used for testing tools like this.
 
 ### API only (no UI)
 
+**Health Check**
+```bash
+curl http://localhost:8000/api/health
+```
+
+**Run Analysis**
 ```bash
 curl -X POST http://localhost:8000/api/analyze \
   -F "file=@/path/to/chest_xray.png;type=image/png"
 ```
 
-Returns JSON with `predictions`, `heatmap_image` (base64 PNG), `report`
-(findings/impression/urgent), and `inference_time_ms`.
+Returns JSON with `predictions`, `top_finding`, `heatmap_image` (base64 PNG), `heatmap_pathology`, `report`
+(findings/impression/urgent/positive_findings/borderline_findings), `inference_time_ms`, and a `disclaimer`.
 
 ---
 
@@ -85,11 +91,12 @@ Returns JSON with `predictions`, `heatmap_image` (base64 PNG), `report`
 radsight-ai/
 ├── backend/
 │   ├── app/
-│   │   ├── main.py       # FastAPI app, /api/analyze endpoint
+│   │   ├── main.py       # FastAPI app, /api/analyze and /api/health endpoints
 │   │   ├── model.py       # Model loading, preprocessing, inference, Grad-CAM
 │   │   ├── report.py      # Findings/impression report template engine
 │   │   └── static/
 │   │       └── index.html # Frontend (no build step needed)
+│   ├── sample_images/     # Sample X-ray images for testing
 │   └── requirements.txt
 ├── DISCLAIMER.md
 └── README.md              # you are here
