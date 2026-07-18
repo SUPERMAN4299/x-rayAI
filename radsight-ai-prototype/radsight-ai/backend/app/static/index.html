@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RadSight AI — Chest X-ray Analysis</title>
+<meta name="description" content="RadSight AI: Advanced AI-powered chest X-ray analysis prototype for radiological findings and draft report generation." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --orange-50:  #fff7ed;
+    --orange-100: #ffedd5;
+    --orange-200: #fed7aa;
+    --orange-300: #fdba74;
+    --orange-400: #fb923c;
+    --orange-500: #f97316;
+    --orange-600: #ea6c0a;
+    --orange-700: #c2560c;
+    --orange-800: #9a3d09;
+    --orange-900: #7c2d12;
+
+    --white:       #ffffff;
+    --gray-50:     #fafafa;
+    --gray-100:    #f4f4f5;
+    --gray-200:    #e4e4e7;
+    --gray-300:    #d4d4d8;
+    --gray-400:    #a1a1aa;
+    --gray-500:    #71717a;
+    --gray-600:    #52525b;
+    --gray-700:    #3f3f46;
+    --gray-900:    #18181b;
+
+    --danger:      #dc2626;
+    --danger-dim:  #fef2f2;
+    --danger-border:#fca5a5;
+
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Outfit', sans-serif;
+
+    --shadow-sm:  0 1px 2px 0 rgb(0 0 0 / .05);
+    --shadow-md:  0 4px 6px -1px rgb(0 0 0 / .08), 0 2px 4px -2px rgb(0 0 0 / .05);
+    --shadow-lg:  0 10px 15px -3px rgb(0 0 0 / .08), 0 4px 6px -4px rgb(0 0 0 / .04);
+    --shadow-xl:  0 20px 25px -5px rgb(0 0 0 / .08), 0 8px 10px -6px rgb(0 0 0 / .04);
+    --shadow-orange: 0 4px 24px -4px rgb(249 115 22 / .35);
+    --shadow-orange-lg: 0 8px 32px -6px rgb(249 115 22 / .45);
+
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    background: var(--gray-50);
+    color: var(--gray-900);
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Decorative background blobs */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -180px;
+    right: -180px;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgb(251 146 60 / .18) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -200px;
+    left: -200px;
+    width: 700px;
+    height: 700px;
+    background: radial-gradient(circle, rgb(249 115 22 / .10) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── HEADER ─────────────────────────────────────── */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 1px solid var(--orange-200);
+    padding: 0 40px;
+    height: 68px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 1px 0 0 var(--orange-100), var(--shadow-sm);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .brand-logo {
+    width: 38px;
+    height: 38px;
+    background: linear-gradient(135deg, var(--orange-500), var(--orange-600));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-orange);
+    flex-shrink: 0;
+  }
+
+  .brand-logo svg {
+    width: 20px;
+    height: 20px;
+    fill: white;
+  }
+
+  .brand h1 {
+    font-size: 20px;
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--gray-900);
+  }
+
+  .brand h1 span {
+    background: linear-gradient(135deg, var(--orange-500), var(--orange-700));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .badge {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    background: var(--orange-50);
+    border: 1px solid var(--orange-200);
+    border-radius: 100px;
+    color: var(--orange-700);
+  }
+
+  .status-dot {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--gray-500);
+    font-weight: 500;
+  }
+
+  .status-dot::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 0 3px rgb(34 197 94 / .2);
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { box-shadow: 0 0 0 3px rgb(34 197 94 / .2); }
+    50%       { box-shadow: 0 0 0 5px rgb(34 197 94 / .1); }
+  }
+
+  /* ─── MAIN LAYOUT ─────────────────────────────────── */
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 36px 40px 48px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; padding: 24px 20px 40px; }
+    header { padding: 0 20px; }
+  }
+
+  /* ─── PANEL ────────────────────────────────────────── */
+  .panel {
+    background: var(--white);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+    transition: box-shadow 0.3s ease;
+  }
+  .panel:hover { box-shadow: var(--shadow-lg); }
+
+  .panel-header {
+    padding: 18px 24px;
+    background: linear-gradient(to right, var(--orange-50), var(--white));
+    border-bottom: 1px solid var(--orange-100);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .panel-header-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .panel-header-icon {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, var(--orange-500), var(--orange-600));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-orange);
+  }
+
+  .panel-header-icon svg {
+    width: 16px;
+    height: 16px;
+    stroke: white;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .panel-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gray-700);
+    letter-spacing: -0.01em;
+  }
+
+  .panel-meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--gray-400);
+    background: var(--gray-100);
+    padding: 4px 10px;
+    border-radius: 100px;
+  }
+
+  .panel-body { padding: 24px; }
+
+  /* ─── DROP ZONE ────────────────────────────────────── */
+  .dropzone {
+    border: 2px dashed var(--gray-200);
+    border-radius: var(--radius-lg);
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    background: var(--gray-50);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .dropzone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgb(249 115 22 / 0), rgb(251 146 60 / 0));
+    transition: background 0.25s ease;
+    border-radius: var(--radius-lg);
+  }
+
+  .dropzone:hover, .dropzone.drag {
+    border-color: var(--orange-400);
+    background: var(--orange-50);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-orange);
+  }
+
+  .dropzone:hover::before, .dropzone.drag::before {
+    background: linear-gradient(135deg, rgb(249 115 22 / .04), rgb(251 146 60 / .04));
+  }
+
+  .dropzone-icon {
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 14px;
+    background: linear-gradient(135deg, var(--orange-100), var(--orange-200));
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.25s ease;
+  }
+
+  .dropzone:hover .dropzone-icon { transform: scale(1.08) rotate(-3deg); }
+
+  .dropzone-icon svg {
+    width: 24px;
+    height: 24px;
+    stroke: var(--orange-600);
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .dropzone strong {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--gray-800);
+    margin-bottom: 4px;
+  }
+
+  .dropzone p {
+    margin: 0;
+    color: var(--gray-400);
+    font-size: 13px;
+  }
+
+  input[type=file] { display: none; }
+
+  /* ─── IMAGE STAGE ──────────────────────────────────── */
+  .image-stage-wrapper { margin-top: 18px; }
+
+  .image-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: linear-gradient(145deg, #1a1a1a, #0d0d0d);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #2a2a2a;
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / .4);
+  }
+
+  .image-stage img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    animation: fadeIn 0.4s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.97); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  .image-stage .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    color: #3a3a3a;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+
+  .image-stage .empty svg {
+    width: 40px;
+    height: 40px;
+    stroke: #3a3a3a;
+    fill: none;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* ─── TOGGLE ROW ────────────────────────────────────── */
+  .toggle-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .toggle-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 8px 14px;
+    border: 1.5px solid var(--gray-200);
+    background: var(--white);
+    color: var(--gray-500);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .toggle-btn:hover:not(:disabled) {
+    border-color: var(--orange-300);
+    color: var(--orange-600);
+    background: var(--orange-50);
+  }
+
+  .toggle-btn.active {
+    border-color: var(--orange-500);
+    background: linear-gradient(135deg, var(--orange-500), var(--orange-600));
+    color: white;
+    box-shadow: var(--shadow-orange);
+  }
+
+  .toggle-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .heatmap-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--orange-500);
+    background: var(--orange-50);
+    border: 1px solid var(--orange-200);
+    padding: 4px 10px;
+    border-radius: 100px;
+    display: none;
+  }
+  .heatmap-label.visible { display: inline-block; animation: fadeIn 0.3s ease; }
+
+  /* ─── PRIMARY BUTTON ────────────────────────────────── */
+  .btn-analyze {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 15px;
+    background: linear-gradient(135deg, var(--orange-500), var(--orange-600));
+    color: white;
+    border: none;
+    padding: 15px 24px;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    width: 100%;
+    margin-top: 18px;
+    letter-spacing: -0.01em;
+    box-shadow: var(--shadow-orange);
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .btn-analyze::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgb(255 255 255 / .15), transparent);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  .btn-analyze:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-orange-lg);
+  }
+
+  .btn-analyze:hover:not(:disabled)::before { opacity: 1; }
+
+  .btn-analyze:active:not(:disabled) { transform: translateY(0); }
+
+  .btn-analyze:disabled {
+    background: linear-gradient(135deg, var(--gray-300), var(--gray-200));
+    box-shadow: none;
+    cursor: not-allowed;
+    color: var(--gray-400);
+  }
+
+  .btn-analyze svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+
+  /* ─── URGENT BANNER ─────────────────────────────────── */
+  .urgent-banner {
+    background: var(--danger-dim);
+    border: 1px solid var(--danger-border);
+    color: var(--danger);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    margin-bottom: 16px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    animation: slideDown 0.3s ease;
+  }
+  .urgent-banner.show { display: flex; }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .urgent-banner svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+
+  /* ─── FINDINGS ──────────────────────────────────────── */
+  .findings-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--orange-600);
+    font-family: var(--mono);
+    margin: 0 0 12px;
+  }
+
+  .finding-row {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--gray-100);
+  }
+
+  .finding-row:last-child { border-bottom: none; }
+
+  .finding-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .finding-name {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--gray-800);
+  }
+
+  .finding-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 100px;
+    letter-spacing: 0.02em;
+  }
+
+  .finding-badge.high {
+    background: rgb(249 115 22 / .12);
+    color: var(--orange-700);
+    border: 1px solid var(--orange-200);
+  }
+
+  .finding-badge.low {
+    background: var(--gray-100);
+    color: var(--gray-500);
+    border: 1px solid var(--gray-200);
+  }
+
+  .bar-track {
+    height: 6px;
+    background: var(--gray-100);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 100px;
+    background: linear-gradient(90deg, var(--orange-300), var(--orange-400));
+    transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .bar-fill.hot {
+    background: linear-gradient(90deg, var(--orange-500), var(--orange-600));
+    box-shadow: 0 0 8px rgb(249 115 22 / .4);
+  }
+
+  .bar-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / .3) 50%, transparent 100%);
+    animation: shimmer 2s ease-in-out infinite;
+  }
+
+  @keyframes shimmer {
+    from { transform: translateX(-100%); }
+    to   { transform: translateX(100%); }
+  }
+
+  /* ─── REPORT SECTION ────────────────────────────────── */
+  .report-section { margin-top: 22px; }
+
+  .report-section-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--orange-600);
+    font-family: var(--mono);
+    margin: 0 0 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--orange-100);
+  }
+
+  .report-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .report-list li {
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--gray-700);
+    display: flex;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--gray-50);
+    border-radius: var(--radius-sm);
+    border-left: 3px solid var(--orange-300);
+    animation: fadeInUp 0.4s ease both;
+  }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .report-list li::before {
+    content: '→';
+    color: var(--orange-400);
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* ─── EMPTY STATE ───────────────────────────────────── */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 20px;
+    gap: 14px;
+    text-align: center;
+  }
+
+  .empty-state-icon {
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(135deg, var(--orange-100), var(--orange-200));
+    border-radius: var(--radius-lg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .empty-state-icon svg {
+    width: 28px;
+    height: 28px;
+    stroke: var(--orange-500);
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .empty-state p {
+    margin: 0;
+    color: var(--gray-400);
+    font-size: 13.5px;
+    line-height: 1.6;
+    max-width: 260px;
+  }
+
+  .empty-state strong { color: var(--gray-600); display: block; font-size: 15px; margin-bottom: 4px; }
+
+  /* ─── SPINNER ───────────────────────────────────────── */
+  .loading-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 20px;
+    gap: 16px;
+  }
+
+  .spinner-ring {
+    width: 44px;
+    height: 44px;
+    position: relative;
+  }
+
+  .spinner-ring::before,
+  .spinner-ring::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 3px solid transparent;
+  }
+
+  .spinner-ring::before {
+    border-top-color: var(--orange-500);
+    animation: spin 0.8s linear infinite;
+  }
+
+  .spinner-ring::after {
+    border-bottom-color: var(--orange-200);
+    animation: spin 1.4s linear infinite reverse;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-state p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--gray-500);
+    font-family: var(--mono);
+  }
+
+  /* ─── TIMING CHIP ───────────────────────────────────── */
+  .timing-chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    background: var(--orange-50);
+    color: var(--orange-600);
+    border: 1px solid var(--orange-200);
+    border-radius: 100px;
+    animation: fadeIn 0.3s ease;
+  }
+
+  /* ─── DISCLAIMER ────────────────────────────────────── */
+  .disclaimer {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    background: white;
+    border: 1px solid var(--orange-100);
+    border-radius: var(--radius-lg);
+    padding: 18px 24px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .disclaimer-icon {
+    width: 36px;
+    height: 36px;
+    background: rgb(239 68 68 / .1);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .disclaimer-icon svg {
+    width: 18px;
+    height: 18px;
+    stroke: #dc2626;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .disclaimer-text {
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--gray-500);
+  }
+
+  .disclaimer-text strong { color: #dc2626; font-weight: 600; }
+
+  /* ─── ERROR STATE ───────────────────────────────────── */
+  .error-state {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    background: var(--danger-dim);
+    border: 1px solid var(--danger-border);
+    border-radius: var(--radius-sm);
+    color: var(--danger);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .error-state svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-logo">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm0 10c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>
+      </svg>
+    </div>
+    <h1><span>RadSight</span> AI</h1>
+  </div>
+  <div class="header-right">
+    <span class="status-dot">Model Online</span>
+    <span class="badge">Phase 1 · Chest X-ray</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- LEFT: Upload + Image -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-header-title">
+        <div class="panel-header-icon">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <span class="panel-label">Study Upload</span>
+      </div>
+      <span class="panel-meta" id="fileMeta"></span>
+    </div>
+    <div class="panel-body">
+
+      <div class="dropzone" id="dropzone">
+        <div class="dropzone-icon">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        </div>
+        <strong>Drop your chest X-ray here</strong>
+        <p>PNG or JPEG &nbsp;·&nbsp; frontal chest radiograph</p>
+        <input type="file" id="fileInput" accept="image/png, image/jpeg" />
+      </div>
+
+      <div class="image-stage-wrapper">
+        <div class="image-stage" id="imageStage">
+          <span class="empty">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            NO IMAGE LOADED
+          </span>
+        </div>
+        <div class="toggle-row">
+          <button class="toggle-btn active" id="btnOriginal">Original</button>
+          <button class="toggle-btn" id="btnHeatmap" disabled>Grad-CAM</button>
+          <span class="heatmap-label" id="heatmapLabel"></span>
+        </div>
+      </div>
+
+      <button class="btn-analyze" id="analyzeBtn" disabled>
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/><path d="M11 8v6M8 11h6"/></svg>
+        Run AI Analysis
+      </button>
+    </div>
+  </div>
+
+  <!-- RIGHT: Results -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-header-title">
+        <div class="panel-header-icon">
+          <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        </div>
+        <span class="panel-label">AI Findings &amp; Draft Report</span>
+      </div>
+      <span id="timing"></span>
+    </div>
+    <div class="panel-body" id="resultsBody">
+      <div class="empty-state">
+        <div class="empty-state-icon">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        </div>
+        <div>
+          <strong>No results yet</strong>
+          <p>Upload a chest X-ray and run analysis to see AI findings and a draft report here.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Disclaimer -->
+  <div class="disclaimer">
+    <div class="disclaimer-icon">
+      <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    </div>
+    <p class="disclaimer-text">
+      <strong>Research Prototype — Not a Medical Device.</strong>
+      RadSight AI has not been cleared by the FDA, CE, or any regulatory body and must <strong>never</strong> be used for real patient care.
+      Every prediction and draft report requires review, correction, and sign-off by a licensed radiologist.
+    </p>
+  </div>
+
+</main>
+
+<script>
+const fileInput   = document.getElementById('fileInput');
+const dropzone    = document.getElementById('dropzone');
+const imageStage  = document.getElementById('imageStage');
+const analyzeBtn  = document.getElementById('analyzeBtn');
+const resultsBody = document.getElementById('resultsBody');
+const fileMeta    = document.getElementById('fileMeta');
+const timing      = document.getElementById('timing');
+const btnOriginal = document.getElementById('btnOriginal');
+const btnHeatmap  = document.getElementById('btnHeatmap');
+const heatmapLabel= document.getElementById('heatmapLabel');
+
+let currentFile     = null;
+let originalDataUrl = null;
+let heatmapDataUrl  = null;
+
+// ── Drop zone interactions ──────────────────────────────
+dropzone.addEventListener('click', () => fileInput.click());
+
+['dragover', 'dragenter'].forEach(evt =>
+  dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.add('drag'); })
+);
+['dragleave', 'drop'].forEach(evt =>
+  dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.remove('drag'); })
+);
+dropzone.addEventListener('drop', e => {
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => {
+  if (e.target.files.length) handleFile(e.target.files[0]);
+});
+
+function handleFile(file) {
+  if (!['image/png', 'image/jpeg'].includes(file.type)) {
+    alert('Please upload a PNG or JPEG image.');
+    return;
+  }
+  currentFile    = file;
+  heatmapDataUrl = null;
+  btnHeatmap.disabled = true;
+  btnHeatmap.classList.remove('active');
+  btnOriginal.classList.add('active');
+
+  const kb = (file.size / 1024).toFixed(0);
+  fileMeta.textContent = `${file.name} · ${kb} KB`;
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    originalDataUrl = e.target.result;
+    imageStage.innerHTML = `<img src="${originalDataUrl}" alt="Uploaded X-ray" />`;
+  };
+  reader.readAsDataURL(file);
+
+  analyzeBtn.disabled = false;
+  heatmapLabel.classList.remove('visible');
+  timing.innerHTML = '';
+  resultsBody.innerHTML = `
+    <div class="empty-state">
+      <div class="empty-state-icon">
+        <svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke="currentColor"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      </div>
+      <div>
+        <strong>Image ready</strong>
+        <p>Click <em>Run AI Analysis</em> to begin inference.</p>
+      </div>
+    </div>`;
+}
+
+// ── View toggles ────────────────────────────────────────
+btnOriginal.addEventListener('click', () => {
+  if (!originalDataUrl) return;
+  imageStage.innerHTML = `<img src="${originalDataUrl}" alt="Original X-ray" />`;
+  btnOriginal.classList.add('active');
+  btnHeatmap.classList.remove('active');
+});
+
+btnHeatmap.addEventListener('click', () => {
+  if (!heatmapDataUrl) return;
+  imageStage.innerHTML = `<img src="${heatmapDataUrl}" alt="Grad-CAM Heatmap" />`;
+  btnHeatmap.classList.add('active');
+  btnOriginal.classList.remove('active');
+});
+
+// ── Analysis ────────────────────────────────────────────
+analyzeBtn.addEventListener('click', async () => {
+  if (!currentFile) return;
+
+  analyzeBtn.disabled = true;
+  analyzeBtn.innerHTML = `
+    <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/>
+      <line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/>
+      <line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/>
+      <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/>
+    </svg>
+    Analyzing…`;
+
+  resultsBody.innerHTML = `
+    <div class="loading-state">
+      <div class="spinner-ring"></div>
+      <p>Running inference…</p>
+    </div>`;
+
+  timing.innerHTML = '';
+
+  const formData = new FormData();
+  formData.append('file', currentFile);
+
+  try {
+    const res = await fetch('/api/analyze', { method: 'POST', body: formData });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Request failed (${res.status})`);
+    }
+    const data = await res.json();
+    renderResults(data);
+  } catch (err) {
+    resultsBody.innerHTML = `
+      <div style="padding:16px;">
+        <div class="error-state">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Error: ${err.message}
+        </div>
+      </div>`;
+  } finally {
+    analyzeBtn.disabled = false;
+    analyzeBtn.innerHTML = `
+      <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/><path d="M11 8v6M8 11h6"/>
+      </svg>
+      Run AI Analysis`;
+  }
+});
+
+function renderResults(data) {
+  // Timing chip
+  timing.innerHTML = `<span class="timing-chip">${data.inference_time_ms} ms</span>`;
+
+  // Heatmap
+  if (data.heatmap_image) {
+    heatmapDataUrl = data.heatmap_image;
+    btnHeatmap.disabled = false;
+    heatmapLabel.textContent = `for "${data.heatmap_pathology}"`;
+    heatmapLabel.classList.add('visible');
+    btnHeatmap.click();
+  }
+
+  const preds  = Object.entries(data.predictions).slice(0, 8);
+  const urgent = data.report.urgent;
+
+  let html = '';
+
+  if (urgent) {
+    html += `
+      <div class="urgent-banner show">
+        <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Flagged for priority review — possible critical finding detected
+      </div>`;
+  }
+
+  // Pathology confidence
+  html += `<p class="findings-title">Pathology Confidence</p><div>`;
+  preds.forEach(([name, prob], i) => {
+    const pct = Math.round(prob * 100);
+    const hot = prob >= 0.5;
+    html += `
+      <div class="finding-row" style="animation-delay:${i * 50}ms">
+        <div class="finding-top">
+          <span class="finding-name">${name}</span>
+          <span class="finding-badge ${hot ? 'high' : 'low'}">${pct}%</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill ${hot ? 'hot' : ''}" style="width:${pct}%"></div>
+        </div>
+      </div>`;
+  });
+  html += `</div>`;
+
+  // Report sections
+  html += `
+    <div class="report-section">
+      <p class="report-section-title">Findings</p>
+      <ul class="report-list">
+        ${data.report.findings.map((f, i) => `<li style="animation-delay:${i * 60}ms">${f}</li>`).join('')}
+      </ul>
+    </div>
+    <div class="report-section">
+      <p class="report-section-title">Impression</p>
+      <ul class="report-list">
+        ${data.report.impression.map((f, i) => `<li style="animation-delay:${i * 60}ms">${f}</li>`).join('')}
+      </ul>
+    </div>`;
+
+  resultsBody.innerHTML = html;
+}
+</script>
+
+</body>
+</html>
